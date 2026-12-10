@@ -1,0 +1,246 @@
+/*
+ * SakuraStyleTest.java
+ * ---------------------------------------------------------------
+ * 用于检查 Sakura Editor 配色 / 美术风格的测试文件。
+ * サクラエディタの色分け設定を確認するためのサンプルです。
+ *
+ * 覆盖项目：
+ *   - 关键字 / 保留字（强调键词1、2）
+ *   - 行注释、块注释、Javadoc 注释
+ *   - 字符串、字符、转义序列、Text Block
+ *   - 数值（十进制 / 十六进制 / 二进制 / 八进制 / 浮点 / 带下划线）
+ *   - 括号对应高亮 ( ) [ ] { } < >
+ *   - URL・邮件地址
+ *   - 全角空格「　」、Tab、半角空格、行尾、EOF 标记
+ *   - 注解、泛型、Lambda、switch 表达式、record、sealed
+ *
+ * URL: https://sakura-editor.github.io/
+ * Mail: someone@example.com
+ * 文字コード: UTF-8 / 改行コード: CRLF 或 LF 均可
+ */
+package jp.example.sakura.test;
+
+import java.io.*;
+import java.util.*;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import static java.lang.Math.PI;
+
+/**
+ * Javadoc 注释的显示测试。
+ * <p>
+ * HTML 标签 <b>粗体</b>、<code>code</code> 以及 {@link String} 内联标签。
+ *
+ * @author  Sakura Tester
+ * @version 1.0.0
+ * @since   2026-12-08
+ * @see     <a href="https://docs.oracle.com/en/java/">Java Docs</a>
+ */
+@SuppressWarnings({"unchecked", "rawtypes"})
+public final class SakuraStyleTest<T extends Comparable<? super T>> implements Serializable, AutoCloseable {
+
+    // ===== 常量与数值字面量 =====
+    private static final long serialVersionUID = 1L;
+    public static final int    DECIMAL     = 1234567890;
+    public static final int    HEX         = 0xCAFE_BABE;
+    public static final int    BINARY      = 0b1010_0101;
+    public static final int    OCTAL       = 0755;
+    public static final long   BIG         = 9_223_372_036_854_775_807L;
+    public static final float  FLOAT_VAL   = 3.14f;
+    public static final double DOUBLE_VAL  = 6.022e23;
+    public static final double NEGATIVE    = -1.5E-10d;
+    public static final double CIRCLE      = 2 * PI;
+
+    // ===== 字符与字符串 =====
+    private static final char   CH_A       = 'A';
+    private static final char   CH_ESC     = '\n';
+    private static final char   CH_QUOTE   = '\'';
+    private static final char   CH_UNICODE = 'あ';          // あ
+    private static final String STR        = "Hello, \"Sakura\" Editor!\t\\end";
+    private static final String JP_STR     = "日本語の文字列：桜エディタ・漢字・ｶﾀｶﾅ（半角）";
+    private static final String CN_STR     = "中文字符串：樱花编辑器配色测试";
+    private static final String EMPTY      = "";
+    private static final String COMMENT_IN_STR = "// 这不是注释 /* 这也不是 */";
+
+    // Text Block (Java 15+)
+    private static final String TEXT_BLOCK = """
+            {
+              "name": "sakura",
+              "colors": ["#FFB7C5", "#FFFFFF", "#000080"],
+              "enabled": true
+            }
+            """;
+
+    // 正则表达式
+    private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+\\.[a-z]{2,}$");
+
+    // ===== 字段 =====
+    private final List<T> items = new ArrayList<>();
+    private volatile boolean closed = false;
+    protected transient Map<String, List<Integer>> cache = new HashMap<>();
+
+    /* ----- 块注释 -----
+       多行块注释的第二行
+       int notCode = 0;   ← 注释内的代码不应被高亮
+    */
+
+    public SakuraStyleTest() {
+        this(Collections.emptyList());
+    }
+
+    public SakuraStyleTest(Collection<? extends T> init) {
+        super();
+        items.addAll(Objects.requireNonNull(init, "init must not be null"));
+    }
+
+    // ===== 控制结构 =====
+    public int controlFlow(int n) throws IllegalArgumentException {
+        if (n < 0) {
+            throw new IllegalArgumentException("n < 0: " + n);
+        } else if (n == 0) {
+            return 0;
+        }
+
+        int sum = 0;
+        for (int i = 0; i < n; i++) {
+            if ((i & 1) == 0) continue;
+            sum += i;
+        }
+
+        int k = n;
+        while (k > 0) {
+            k >>= 1;
+            sum ^= k;
+        }
+
+        do {
+            sum--;
+        } while (sum > 1000);
+
+        outer:
+        for (int[] row : new int[][]{{1, 2}, {3, 4}}) {
+            for (int v : row) {
+                if (v == 3) break outer;
+            }
+        }
+
+        return sum > 100 ? sum % 100 : sum;
+    }
+
+    // ===== switch 表达式与模式匹配 =====
+    public static String describe(Object obj) {
+        return switch (obj) {
+            case null              -> "null";
+            case Integer i when i > 0 -> "正整数: " + i;
+            case Integer i         -> "整数: " + i;
+            case String s          -> "字符串(" + s.length() + ")";
+            case int[] arr         -> "数组: " + Arrays.toString(arr);
+            default                -> obj.toString();
+        };
+    }
+
+    // ===== Lambda / Stream / 方法引用 =====
+    public List<String> streamDemo() {
+        Function<T, String> mapper = t -> "[" + t + "]";
+        return items.stream()
+                    .filter(Objects::nonNull)
+                    .sorted(Comparator.reverseOrder())
+                    .map(mapper)
+                    .collect(Collectors.toList());
+    }
+
+    // ===== 异常处理 / try-with-resources =====
+    public String readFirstLine(File file) {
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            String line = br.readLine();
+            return line != null ? line : EMPTY;
+        } catch (FileNotFoundException e) {
+            System.err.println("找不到文件: " + file.getPath());
+        } catch (IOException | RuntimeException e) {
+            e.printStackTrace();
+        } finally {
+            assert !closed : "already closed";
+        }
+        return null;
+    }
+
+    // ===== 同步 / instanceof 模式 =====
+    public synchronized void sync(Object lock) {
+        synchronized (lock) {
+            if (lock instanceof String str && !str.isBlank()) {
+                cache.computeIfAbsent(str, key -> new ArrayList<>()).add(str.hashCode());
+            }
+        }
+    }
+
+    // ===== 空白字符显示测试 =====
+    public void whitespaceTest() {
+	// ← 这一行以 Tab 开头（TAB 标记）
+	int	tabbed	=	1;	// 变量之间用 Tab 分隔
+        int　zenkaku = 2;   // ← 变量名前是全角空格「　」（应显示全角空格标记）
+        int spaces    =    3;      // 连续半角空格
+        String trailing = "行尾有空格";
+        String fw = "　全角空格在字符串里　";
+    }
+
+    // ===== 位运算 / 运算符 =====
+    public static long operators(long a, long b) {
+        long r = (a + b) * (a - b) / (b != 0 ? b : 1) % 7;
+        r = r << 2 | r >>> 3 & ~a ^ b;
+        r += a; r -= b; r *= 2; r /= 3; r %= 5;
+        boolean flag = a >= b && a <= b || !(a == b);
+        return flag ? r : -r;
+    }
+
+    @Override
+    public void close() {
+        closed = true;
+    }
+
+    @Deprecated(since = "1.0", forRemoval = true)
+    public native void legacy();
+
+    // ===== 嵌套类型 =====
+    public record Point(int x, int y) {
+        public Point {
+            if (x < 0 || y < 0) throw new IllegalArgumentException();
+        }
+    }
+
+    public sealed interface Shape permits Circle, Square {}
+    public static final class Circle implements Shape { double r = 1.0; }
+    public static non-sealed class Square implements Shape { double side = 2.0; }
+
+    enum Color {
+        SAKURA_PINK(0xFFB7C5), WHITE(0xFFFFFF), NAVY(0x000080);
+
+        private final int rgb;
+        Color(int rgb) { this.rgb = rgb; }
+        int rgb() { return rgb; }
+    }
+
+    @FunctionalInterface
+    interface Converter<F, R> {
+        R convert(F from);
+        default <V> Converter<F, V> andThen(Converter<? super R, ? extends V> after) {
+            return f -> after.convert(convert(f));
+        }
+    }
+
+    // ===== main =====
+    public static void main(String[] args) throws Exception {
+        var test = new SakuraStyleTest<Integer>(List.of(5, 3, 8, 1));
+        System.out.println(test.streamDemo());
+        System.out.println(describe(42));
+        System.out.println(describe("さくら"));
+        System.out.printf("%s %d %.2f%n", Color.SAKURA_PINK, HEX, CIRCLE);
+        System.out.println(TEXT_BLOCK);
+        System.out.println(EMAIL.matcher("someone@example.com").matches());
+        // TODO: 待办事项注释
+        // FIXME: 需要修正的注释
+        // 这是一行非常长的注释，用于测试折行显示与水平滚动条的效果。This is a very long comment line to test wrapping and horizontal scrolling in Sakura Editor......
+        test.close();
+    }
+}
+// [EOF]
